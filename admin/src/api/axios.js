@@ -25,6 +25,6 @@ api.interceptors.response.use(
   }
 );
 
-export const getImageUrl = (filename) => `${API_BASE_URL}/uploads/${filename}`;
+export const getImageUrl = (url) => url;
 
 export default api;

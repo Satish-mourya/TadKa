@@ -1,8 +1,7 @@
-const fs = require("fs");
-const path = require("path");
+const cloudinary = require("cloudinary").v2;
 const Food = require("../models/Food");
 
-// GET /api/food  (public - all available food, with optional category filter)
+// GET /api/food  (public)
 const getAllFood = async (req, res) => {
   try {
     const { category } = req.query;
@@ -27,7 +26,7 @@ const getFoodById = async (req, res) => {
   }
 };
 
-// GET /api/food/admin/all (admin - includes unavailable items)
+// GET /api/food/admin/all (admin)
 const getAllFoodAdmin = async (req, res) => {
   try {
     const foods = await Food.find().sort({ createdAt: -1 });
@@ -54,7 +53,8 @@ const createFood = async (req, res) => {
       description,
       price: Number(price),
       category,
-      image: req.file.filename,
+      image: req.file.path,           // Cloudinary gives full URL in req.file.path
+      imagePublicId: req.file.filename, // Cloudinary public_id for deletion later
       isVeg: isVeg === "true" || isVeg === true,
       isAvailable: isAvailable === undefined ? true : isAvailable === "true" || isAvailable === true,
     });
@@ -80,13 +80,13 @@ const updateFood = async (req, res) => {
     if (isVeg !== undefined) food.isVeg = isVeg === "true" || isVeg === true;
     if (isAvailable !== undefined) food.isAvailable = isAvailable === "true" || isAvailable === true;
 
-    // If a new image was uploaded, replace old one
+    // If a new image was uploaded, delete old one from Cloudinary first
     if (req.file) {
-      const oldImagePath = path.join(__dirname, "..", "uploads", food.image);
-      if (food.image && fs.existsSync(oldImagePath)) {
-        fs.unlink(oldImagePath, () => {});
+      if (food.imagePublicId) {
+        await cloudinary.uploader.destroy(food.imagePublicId);
       }
-      food.image = req.file.filename;
+      food.image = req.file.path;
+      food.imagePublicId = req.file.filename;
     }
 
     await food.save();
@@ -102,9 +102,9 @@ const deleteFood = async (req, res) => {
     const food = await Food.findById(req.params.id);
     if (!food) return res.status(404).json({ message: "Food item not found" });
 
-    const imagePath = path.join(__dirname, "..", "uploads", food.image);
-    if (food.image && fs.existsSync(imagePath)) {
-      fs.unlink(imagePath, () => {});
+    // Delete image from Cloudinary
+    if (food.imagePublicId) {
+      await cloudinary.uploader.destroy(food.imagePublicId);
     }
 
     await food.deleteOne();

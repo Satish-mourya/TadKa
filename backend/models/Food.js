@@ -20,7 +20,8 @@ const foodSchema = new mongoose.Schema(
       ],
       default: "Other",
     },
-    image: { type: String, required: true }, // stored filename / path
+    image: { type: String, required: true },        // full Cloudinary URL
+    imagePublicId: { type: String, default: "" },   // Cloudinary public_id for deletion
     isAvailable: { type: Boolean, default: true },
     isVeg: { type: Boolean, default: true },
   },
